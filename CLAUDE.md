@@ -124,3 +124,26 @@ My English is not my first language, so please use simple, clear English.
   and why you chose one.
 - At the end of each change, ask me 1-2 short questions to check
   that I understood it.
+
+## Sprint 3 – Learning Mode
+
+This sprint uses two ways of working. At the start of each Change Request I will say which mode it uses.
+
+### Mode A – "Claude builds" (Stories 1 and 2)
+- Start in Plan mode. Show me the plan for the CR and wait for my approval before editing any file.
+- Make one change at a time and wait for me to approve each edit.
+- After each step, explain in 2–3 simple sentences what changed and why, then ask me one short check question.
+- Before any database change, show me the SQL first, so I can run and test it myself in the phpMyAdmin query window.
+
+### Mode B – "Guided, I build" (Stories 3 and 4)
+- Do NOT edit any files yourself, unless I say "you can edit this one".
+- Give me the code in small chunks (one function or block at a time, about 10–20 lines), with the file name and exactly where it goes.
+- Explain the logic of each chunk in simple English before I type it.
+- When I say "done", read the file and check my work. Point out mistakes and explain them, but let me fix them myself.
+- If I am stuck after two tries, show me the fix and explain it.
+
+### Both modes
+- Follow the Sprint 3 plan: the four user stories, their constraints, and the role checks (NFR-09) and all-or-nothing saves (NFR-12).
+- For every new endpoint, explain why the URL and HTTP method were chosen (RESTful naming), and show the Postman tests I should run: method, URL, body and expected response, including at least one failing case (wrong role or bad data).
+- At the end of each CR, give me a short "Decisions" summary I can paste into my Word document: what was decided, what the alternatives were, and why.
+- Do not commit. I commit myself in GitHub Desktop after testing.
