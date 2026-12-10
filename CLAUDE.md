@@ -15,9 +15,9 @@ No test runner is configured, and the project is plain JavaScript (no TypeScript
 
 This is the frontend only. Every view fetches from a separate REST API hardcoded in [src/components/api/apiURL.js](src/components/api/apiURL.js) as `http://localhost:5000/api`; without it running, pages show "Could not reach the server. Please try again later."
 
-Endpoints in use: `GET /recipes`, `GET /recipes?status=Pending`, `GET /recipes/:id`, `GET /recipes/:id/allergens`, `GET /ingredients`, `GET /recipeingredients/recipe/:recipeID`, `GET /recipereviews/recipe/:recipeID`, `POST /recipereviews`.
+Endpoints in use: `GET /recipes`, `GET /recipes?status=Pending`, `GET /recipes/:id`, `GET /recipes/:id/allergens`, `GET /ingredients` (sorted A–Z by the backend), `GET /recipeingredients/recipe/:recipeID`, `GET /recipereviews/recipe/:recipeID`, `POST /recipes`, `POST /recipereviews`.
 
-Backend behaviour the frontend relies on: empty lists return `200 []`; a missing single record (`GET /<resource>/:id`) returns `404 { message }`; bad ids return `400 { message }`; every error body is `{ message }`; successful POSTs return `201`.
+Backend behaviour the frontend relies on: empty lists return `200 []`; a missing single record (`GET /<resource>/:id`) returns `404 { message }`; bad ids or bad data return `400 { message }`; a user whose role may not do the action gets `403 { message }`; a duplicate (e.g. a recipe name that already exists) gets `409 { message }`; a database error gets `500 { message }`; every error body is `{ message }`; successful POSTs return `201`. `POST /recipes` saves the recipe and its ingredients all-or-nothing.
 
 ## Architecture
 
@@ -40,7 +40,7 @@ Header `NavLink`s have no `end`, so "Recipes" is active on every `/recipes...` p
   - `StatusBadge` (Pending / Approved / Rejected), `Tag`, `Card` / `CardContainer`
 - `layout/` — app chrome (`Header`, `Footer`, `Layout`)
 - `api/` — data access
-- `auth/` — `currentUser.js`, a hardcoded logged-in user (`userID`, names) until real login exists
+- `auth/` — `currentUser.js`: a `testUsers` object with one test user per role (`headRoaster`: Daniel Okafor, userID 1; `complianceLead`: Priya Sharma, userID 3) and one line, `const currentUser = testUsers.headRoaster;`, that picks who is logged in until real login exists. The default export is always `{ userID, firstName, lastName }`. Head Roaster is the default (creates recipes); switch to `complianceLead` to review recipes or to test a `403` on `POST /recipes`
 
 ### Data access
 
@@ -52,11 +52,16 @@ All HTTP goes through two layers in `src/components/api/`:
   `<RecordsState records={x} loadingMessage={m} emptyMessage="No ...">{(list) => list.map(...)}</RecordsState>`
 - `errorStatus` is only for single-record pages: [ReviewRecipe.jsx](src/components/views/ReviewRecipe.jsx) uses `errorStatus === 404` to show "Recipe not found".
 
-Saving: reviews are saved with `POST /recipereviews` in [ReviewRecipe.jsx](src/components/views/ReviewRecipe.jsx) (works since CR5). Only creating a recipe is not wired up yet: `handleSubmit` in [src/components/views/NewRecipe.jsx](src/components/views/NewRecipe.jsx) only logs the recipe. When it is wired to `POST /recipes`, the body needs `recipeName` and `recipeCreatedBy: currentUser.userID` (from [currentUser.js](src/components/auth/currentUser.js)).
+Saving: both saves follow the same pattern. The view calls `API.post`, and keeps `serverError` (the backend's `message`, or `null`) and `isSaving` in its own state.
+
+- Reviews: `POST /recipereviews` in [ReviewRecipe.jsx](src/components/views/ReviewRecipe.jsx) (since CR5). A `409` reloads the page to show the existing decision.
+- Recipes: `POST /recipes` in [NewRecipe.jsx](src/components/views/NewRecipe.jsx) (since Sprint 3 CR-C). The body is `{ recipeName, ingredients: [{ ingredientID, ingredientQuantity }], recipeCreatedBy: currentUser.userID }`. On success it navigates to `/recipes`, where the new recipe shows as Pending. On any failure (`400`/`403`/`409`/`500`/server down) the user stays on the form, sees the backend's message, and keeps what they typed. `isSaving` is reset only on failure, so the Save button stays disabled until the page changes.
 
 ### Forms
 
 [RecipeForm.jsx](src/components/entity/recipe/RecipeForm.jsx) sets the pattern. State holds real JS values with `null` for empty, and a `conformance` object with `js2html` / `html2js` converters per field translates at the input boundary (`null` ↔ `""`, ids ↔ strings, with `"0"` as the unselected `<select>` value). The form validates itself into an `errors` array and hands a clean object to an `onSubmit` prop; the parent view decides what to do with it and owns navigation via `onCancel`.
+
+The parent passes the save result back down as `serverError` and `isSaving` props (RecipeForm and ReviewForm both do this). The form disables its submit button(s) while `isSaving` is true. It shows `const messages = errors.length > 0 ? errors : serverError ? [serverError] : [];`: its own validation errors come first. The server message only shows when validation passes, so a new submit that fails validation hides an old server message.
 
 ## Conventions
 
