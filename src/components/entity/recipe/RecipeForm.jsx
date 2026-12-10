@@ -14,7 +14,7 @@ const newRow = () => ({
   ingredientQuantity: null,
 });
 
-function RecipeForm({ onSubmit, onCancel }) {
+function RecipeForm({ onSubmit, onCancel, serverError, isSaving }) {
   //Initialisation--------------------------------------
 
   const conformance = {
@@ -105,6 +105,9 @@ function RecipeForm({ onSubmit, onCancel }) {
   //View---------------------------------------------
   if (!ingredients) return <p>{loadingMessage}</p>;
 
+  // Our own validation errors win; the backend's message is shown only when our checks pass
+  const messages = errors.length > 0 ? errors : serverError ? [serverError] : [];
+
   return (
     <form className="recipeForm" onSubmit={handleSubmit} noValidate>
       <div className="recipeForm__panel">
@@ -188,18 +191,18 @@ function RecipeForm({ onSubmit, onCancel }) {
         </button>
       </div>
 
-      {errors.length > 0 && (
+      {messages.length > 0 && (
         <ul className="recipeForm__errors" role="alert">
-          {errors.map((error) => (
-            <li key={error}>{error}</li>
+          {messages.map((message) => (
+            <li key={message}>{message}</li>
           ))}
         </ul>
       )}
 
       <div className="recipeForm__actions">
         <Button onClick={onCancel}>Cancel</Button>
-        <Button type="submit" variant="primary">
-          Save recipe
+        <Button type="submit" variant="primary" disabled={isSaving}>
+          {isSaving ? "Saving..." : "Save recipe"}
         </Button>
       </div>
     </form>

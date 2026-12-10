@@ -45,8 +45,8 @@ function ReviewForm({ onSubmit, serverError, isSaving }) {
   };
 
   // View -----------------------------------------------
-  // Our own validation errors, plus the backend's message (if any)
-  const messages = serverError ? [...errors, serverError] : errors;
+  // Our own validation errors win; the backend's message is shown only when our checks pass
+  const messages = errors.length > 0 ? errors : serverError ? [serverError] : [];
 
   return (
     <div className="reviewForm">
